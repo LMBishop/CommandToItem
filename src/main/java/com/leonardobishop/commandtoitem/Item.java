@@ -4,10 +4,14 @@ import com.leonardobishop.commandtoitem.utils.GSound;
 import com.leonardobishop.commandtoitem.utils.itemgetter.ItemGetter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.persistence.PersistentDataContainer;
 
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +25,7 @@ public class Item {
 
     private final String id;
     private final ItemStack itemStack;
+    private final ItemStack legacyItemStack;
     private final List<String> commands;
     private final List<String> messages;
     private final boolean consumed;
@@ -29,6 +34,15 @@ public class Item {
     private final boolean permissionRequired;
 
     public Item(String id, ItemStack itemStack, List<String> commands, List<String> messages, boolean consumed, int cooldown, String sound, boolean permissionRequired) {
+        this.legacyItemStack = itemStack.clone();
+
+        ItemMeta meta = itemStack.getItemMeta();
+        if (meta != null) {
+            PersistentDataContainer dataContainer = meta.getPersistentDataContainer();
+            dataContainer.set(getIdMetaKey(), PersistentDataType.STRING, id);
+            itemStack.setItemMeta(meta);
+        }
+
         this.id = id;
         this.itemStack = itemStack;
         this.commands = commands;
@@ -114,8 +128,29 @@ public class Item {
         cooldowns.put(player.getUniqueId(), timeExpire);
     }
 
+    private NamespacedKey getIdMetaKey() {
+        return new NamespacedKey(CommandToItem.pluginInstance, "id");
+    }
+
+    private boolean compareIdInItemMeta(ItemStack to) {
+        ItemMeta meta = to.getItemMeta();
+        if (meta == null) {
+            return false;
+        }
+        NamespacedKey idMetaKey = getIdMetaKey();
+        PersistentDataContainer dataContainer = meta.getPersistentDataContainer();
+        if (!dataContainer.has(idMetaKey, PersistentDataType.STRING)) {
+            return false;
+        }
+        String storedId = dataContainer.get(idMetaKey, PersistentDataType.STRING);
+        if (storedId == null) {
+            return false;
+        }
+        return storedId.equals(this.id);
+    }
+
     public boolean compare(ItemStack to) {
-        return itemStack.isSimilar(to);
+        return compareIdInItemMeta(to) || legacyItemStack.isSimilar(to);
     }
 
     public String getId() {
