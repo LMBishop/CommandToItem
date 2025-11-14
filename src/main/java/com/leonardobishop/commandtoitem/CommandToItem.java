@@ -24,6 +24,12 @@ public class CommandToItem extends JavaPlugin {
     private Metrics metrics;
     private ItemGetter itemGetter;
 
+    public static CommandToItem pluginInstance;
+
+    public CommandToItem() {
+        pluginInstance = this;
+    }
+
     @Override
     public void onEnable() {
         File directory = new File(String.valueOf(this.getDataFolder()));

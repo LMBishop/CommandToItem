@@ -5,14 +5,6 @@ plugins {
 group = 'com.leonardobishop'
 version = '2.6'
 
-processResources {
-    duplicatesStrategy = 'exclude'
-    from(sourceSets.main.resources.srcDirs) {
-        include 'plugin.yml'
-        expand('version': project.version)
-    }
-}
-
 repositories {
     mavenCentral()
 
@@ -32,3 +24,11 @@ compileJava {
     targetCompatibility = '1.8'
 }
 
+processResources {
+    def props = [version: version]
+    inputs.properties props
+    filteringCharset 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}
